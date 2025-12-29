@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>macOS Simulator</title>
+
+  <style>
+    /* ===== BASE ===== */
+    body {
+      margin: 0;
+      font-family: -apple-system, sans-serif;
+      background: url('wallpaper.webp')
+        no-repeat center / cover fixed;
+      overflow: hidden;
+      cursor: url("Normal.svg") 0 0, default;
+    }
+
+    /* ===== TOP BAR ===== */
+    #top-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 30px;
+      background: rgba(215, 215, 215, 0.325);
+      color: #000000;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+      font-size: 14px;
+      z-index: 10000;
+      border: 1px solid #e8e8e84a;
+    }
+
+    /* ===== DOCK ===== */
+    #dock {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 6px;
+      padding: 10px 20px;
+      background: rgba(0, 0, 0, 0.35);
+      border-radius: 20px;
+      z-index: 9999;
+      width: auto;
+      height: 60px;
+      border: 1px solid #e8e8e84a;
+    }
+
+    .dock-item {
+      width: 65px;
+      height: 65px;
+      border-radius: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: 0.2s;
+      overflow: hidden;
+    }
+
+    .dock-item img {
+      width: 80%;
+      height: 80%;
+      border-radius: 15px;
+    }
+
+    .dock-item:hover {
+      transform: scale(1.2);
+    }
+
+    /* ===== WINDOWS ===== */
+    .window {
+      position: absolute;
+      width: 520px;
+      height: 420px;
+      background: rgba(255, 255, 255, 0.442);
+      border-radius: 12px;
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.5);
+      display: flex;
+      flex-direction: column;
+      border: 2px solid #e8e8e84a;
+      overflow: hidden;
+    }
+
+    .window-header {
+      height: 30px;
+      background: #ffffff21;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+      cursor: default;
+    }
+
+    .window-buttons {
+      display: flex;
+      gap: 5px;
+    }
+
+    .window-buttons div {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+    }
+
+    .close { background: #ff5f57; cursor: pointer;}
+    .minimize { background: #ffbd2e; cursor: pointer;}
+    .maximize { background: #28c840; cursor: pointer;}
+
+    .window-content {
+      flex: 1;
+      padding: 10px;
+      overflow: auto;
+    }
+
+    /* ===== APPS ===== */
+    textarea.notes {
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: #fffb91;
+      padding: 10px;
+      font-size: 14px;
+    }
+
+    pre.terminal {
+      background: #000;
+      color: #0f0;
+      margin: 0;
+      padding: 10px;
+      height: 100%;
+    }
+
+    .finder-list li {
+      padding: 6px;
+      border-bottom: 1px solid #ccc;
+      cursor: pointer;
+    }
+
+    .photos-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .photos-grid img {
+      width: 100%;
+      height: 110px;
+      object-fit: cover;
+      border-radius: 8px;
+    }
+
+    .browser-input {
+      width: 100%;
+      padding: 6px;
+      margin-bottom: 6px;
+    }
+
+    /* ===== SYSTEM ===== */
+    #loader,
+    #lockscreen {
+      position: fixed;
+      inset: 0;
+      background: #000;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      z-index: 99999;
+    }
+
+    #lockscreen {
+      display: none;
+      flex-direction: column;
+    }
+
+    #notifications {
+      position: fixed;
+      top: 30px;
+      right: 0;
+      width: 260px;
+      padding: 10px;
+      background: rgba(40, 40, 40, 0.95);
+      color: #fff;
+      display: none;
+      z-index: 20000;
+    }
+    .logo {
+        position: absolute;
+        height: 25px;
+        width: 25px;
+        top: 5px;
+        left: 5px;
+    }
+    .siri{
+      width: 20px;
+      height: 20px;
+    }
+    .speaker{
+      height: 20px;
+      width: 20px;
+    }
+    .wifi{
+      height: 20px;
+      width: 20px;
+    }
+    .battery{
+      height: 20px;
+      width: 20px;
+    }
+    .mail{
+      height: 20px;
+      width: 20px;
+    }
+    .lock-button{
+      background: #00000000;
+      border: 0px solid #00000000;
+    }
+    #logo-loader{
+      height: 50px;
+      width: 50px;
+    }
+    .discord {
+      display: flex;
+      height: 100%;
+      background: #2b2d31;
+      color: #fff;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+
+    /* ===== SERVERS BAR ===== */
+    .discord-servers {
+      width: 60px;
+      background: #1e1f22;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 8px 0;
+      gap: 10px;
+    }
+
+    .server {
+      width: 44px;
+      height: 44px;
+      background: #313338;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 18px;
+      transition: 0.2s;
+    }
+
+    .server:hover {
+      border-radius: 14px;
+      background: #5865f2;
+    }
+
+    /* ===== DM LIST ===== */
+    .discord-dms {
+      width: 200px;
+      background: #2b2d31;
+      border-right: 1px solid #1e1f22;
+      padding: 10px;
+    }
+
+    .discord-header {
+      font-size: 12px;
+      text-transform: uppercase;
+      color: #aaa;
+      margin-bottom: 8px;
+    }
+
+    .dm {
+      padding: 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    .dm:hover {
+      background: #35373c;
+    }
+
+    /* ===== MAIN FRIENDS ===== */
+    .discord-main {
+      flex: 1;
+      background: #313338;
+      padding: 12px;
+      overflow-y: auto;
+    }
+
+    .friends-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .add-friend {
+      background: #23a559;
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+      padding: 5px 10px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+
+    .friend {
+      padding: 10px;
+      border-radius: 6px;
+      background: #2b2d31;
+      margin-bottom: 6px;
+      cursor: pointer;
+    }
+
+    .friend:hover {
+      background: #3a3c43;
+    }
+
+    /* ===== ACTIVITY ===== */
+    .discord-activity {
+      width: 220px;
+      background: #2b2d31;
+      border-left: 1px solid #1e1f22;
+      padding: 10px;
+      font-size: 14px;
+    }
+
+    .activity {
+      background: #313338;
+      border-radius: 8px;
+      padding: 8px;
+      margin-top: 8px;
+    }
+      /* ===== CALCULATOR ===== */
+    .calculator {
+      width: 100%;
+      height: 100%;
+      background: #1c1c1e;
+      display: flex;
+      flex-direction: column;
+      padding: 10px;
+      box-sizing: border-box;
+    }
+
+    .calc-display {
+      height: 70px;
+      background: #000;
+      color: #fff;
+      font-size: 32px;
+      text-align: right;
+      padding: 10px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      overflow: hidden;
+    }
+
+    .calc-buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      flex: 1;
+    }
+
+    .calc-btn {
+      background: #2c2c2e;
+      color: #fff;
+      font-size: 20px;
+      border-radius: 50%;
+      border: none;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .calc-btn:hover {
+      background: #3a3a3c;
+    }
+
+    .calc-btn.operator {
+      background: #ff9f0a;
+      color: #fff;
+    }
+
+    .calc-btn.operator:hover {
+      background: #ffb340;
+    }
+
+    .calc-btn.zero {
+      grid-column: span 2;
+      border-radius: 40px;
+    }
+    .calculator-icon{
+      height: 100px;
+      width: 100px;
+    }
+    /* ===== VS Code Style ===== */
+    #code-editor {
+      width: 92%;
+      height: 19%;
+      resize: none;
+      padding: 10px;
+      font-family: 'Fira Code', monospace;
+      font-size: 14px;
+      background: #005c92;
+      color: #f8f8f2;
+      border: none;
+      border-radius: 6px;
+      outline: none;
+    }
+    #lang-select {
+      margin: 6px 0;
+      padding: 4px 6px;
+      border-radius: 4px;
+      border: 1px solid #444;
+      background: #2e2e3e;
+      color: #f8f8f2;
+    }
+
+    #html-preview {
+      width: 40%;
+      height: 100%;
+      border-radius: 6px;
+      background: #fff;
+      box-shadow: inset 0 0 8px rgba(0,0,0,0.2);
+    }
+
+    /* ===== App Button (общий стиль для Dock приложений) ===== */
+    .app-btn {
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      background: rgba(0, 221, 255, 0.2);
+      color: #fff;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .app-btn:hover {
+      background: rgba(255, 255, 255, 0.35);
+      border-color: #fff;
+    }
+
+
+    /* VS Code Window Layout */
+    .vscode-container {
+      display: flex;
+      height: 100%;
+      gap: 6px;
+    }
+
+    .vscode-editor, .vscode-preview {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .vscode-preview iframe {
+      flex: 1;
+      border: none;
+    }
+
+  </style>
+</head>
+
+<body>
+
+  <!-- SYSTEM -->
+  <div id="loader"><img src="apple-loader.jpg" alt="" id="logo-loader"></div>
+
+  <div id="lockscreen">
+    <div>🔒 Экран заблокирован</div>
+    <button onclick="unlock()">Разблокировать</button>
+  </div>
+
+  <div id="notifications">
+    <b>Уведомления</b>
+    <p>Музыка приостановлена</p>
+    <p>Найден iPhone дома</p>
+  </div>
+
+  <!-- TOP BAR -->
+  <div id="top-bar" style="display:none;">
+    <span onclick="toggleNotifications()"><img src="apple-logo-black-isolated-on-transparent-background-free-vector.png" alt="" class="logo">       Finder   File   Edit   View   Window   Help                                                                                                                                                                                    <img src="siri.png" alt="" class="siri">   <img src="speaker.png" alt="" class="speaker">   <img src="wifi.png" alt="" class="wifi"> <img src="battery.png" alt="" class="battery"> <img src="mail.png" alt="" class="mail"></span>
+    <span>
+      <span id="time"></span>
+      <button onclick="lock()" class="lock-button">🔒</button>
+    </span>
+  </div>
+
+  <!-- DOCK -->
+  <div id="dock" style="display:none;">
+    <div class="dock-item" onclick="openWindow('Finder')"><img src="finder.png"></div>
+    <div class="dock-item" onclick="openWindow('Notes')"><img src="notes.png"></div>
+    <div class="dock-item" onclick="openWindow('Terminal')"><img src="terminal.png"></div>
+    <div class="dock-item" onclick="openWindow('Photos')"><img src="photos.png"></div>
+    <div class="dock-item" onclick="openWindow('Safari')"><img src="safari.png"></div>
+    <div class="dock-item" onclick="openWindow('Google')"><img src="google.png"></div>
+    <div class="dock-item" onclick="openWindow('Music')"><img src="music.png"></div>
+    <div class="dock-item" onclick="openWindow('Locator')"><img src="locator.png"></div>
+    <div class="dock-item" onclick="openWindow('Contacts')"><img src="contacts.png"></div>
+    <div class="dock-item" onclick="openWindow('Maps')"><img src="maps.png"></div>
+    <div class="dock-item" onclick="openWindow('Discord')"><img src="discord.png"></div>
+    <div class="dock-item" onclick="openWindow('Calculator')"><img src="image.png" class="calculator-icon"></div>
+    <div class="dock-item" onclick="openWindow('VSCode')"><img src="vscode.png"></div>
+
+  </div>
+
+  <!-- SCRIPT -->
+  <script>
+    let zIndex = 1;
+
+    const timeEl = document.getElementById('time');
+    const loader = document.getElementById('loader');
+    const dock = document.getElementById('dock');
+    const topBar = document.getElementById('top-bar');
+    const lockscreen = document.getElementById('lockscreen');
+    const notifications = document.getElementById('notifications');
+
+    setInterval(() => {
+      const d = new Date();
+      timeEl.textContent =
+        String(d.getHours()).padStart(2, '0') +
+        ':' +
+        String(d.getMinutes()).padStart(2, '0');
+    }, 1000);
+
+    setTimeout(() => {
+      loader.style.display = 'none';
+      dock.style.display = 'flex';
+      topBar.style.display = 'flex';
+    }, 2000);
+
+    function lock() {
+      lockscreen.style.display = 'flex';
+    }
+
+    function unlock() {
+      lockscreen.style.display = 'none';
+    }
+
+    function toggleNotifications() {
+      notifications.style.display =
+        notifications.style.display === 'flex' ? 'none' : 'flex';
+    }
+
+    function openWindow(title) {
+      const w = document.createElement('div');
+      w.className = 'window';
+      w.style.top = Math.random() * 200 + 50 + 'px';
+      w.style.left = Math.random() * 400 + 'px';
+      w.style.zIndex = zIndex++;
+
+      let content = '';
+
+      if (title === 'Notes') content = '<textarea class="notes">Заметки…</textarea>';
+      else if (title === 'Terminal') content = '<pre class="terminal">$ echo macOS</pre><textarea class="terminal">$</textarea>';
+      else if (title === 'Finder') content = '<ul class="finder-list"><li>📁 Документы</li><li>📁 Загрузки</li><li>📁 Музыка</li></ul>';
+      else if (title === 'Photos')
+        content = '<div class="photos-grid">' +
+          [1015,1016,1020,1024,1027,1035]
+            .map(i => `<img src="https://picsum.photos/id/${i}/300">`)
+            .join('') +
+          '</div>';
+      else if (title === 'Safari')
+        content = '<input class="browser-input" placeholder="URL" onkeydown="if(event.key===\'Enter\')this.nextElementSibling.src=this.value"><iframe style="width:100%;height:85%"></iframe>';
+      else if (title === 'Google')
+        content = '<iframe src="https://www.google.com" style="width:100%;height:100%"></iframe>';
+      else if (title === 'Music')
+        content = '<ul><li>Song 1</li><li>Song 2</li></ul>';
+      else if (title === 'Locator')
+        content = '<ul><li>📱 iPhone — дома</li><li>📱 iPad — дома</li></ul>';
+      else if (title === 'Contacts')
+        content = '<ul><li>Мама — 5636 3785</li><li>Папа — 5634 2102</li><li>Сестра — 5671 8049</li></ul>';
+      else if (title === 'Maps')
+        content = '<iframe src="https://www.openstreetmap.org/export/embed.html" style="width:100%;height:100%"></iframe>';
+      else if (title === 'VSCode') {
+        content = `
+            <div style="display:flex; height:100%; gap:6px;">
+              
+              <!-- Editor -->
+              <div style="flex:1; display:flex; flex-direction:column;">
+                <select id="lang-select">
+                  <option value="html">HTML</option>
+                  <option value="python">Python</option>
+                </select>
+
+                <textarea id="code-editor" style="flex:1; font-family:monospace;">
+        <!-- HTML example -->
+        <h1>Hello world</h1>
+        <p>This is HTML</p>
+                </textarea>
+                <button class="app-btn" onclick="runCode()">▶ Run</button>
+              </div>
+
+              <!-- Preview -->
+              <iframe id="html-preview" style="flex:1; border:1px solid #ccc;"></iframe>
+            </div>
+          `;
+          function runCode() {
+            const code = document.getElementById('code-editor').value;
+            const lang = document.getElementById('lang-select').value;
+            const preview = document.getElementById('html-preview');
+
+            if (lang === 'html') {
+              // HTML → iframe
+              preview.srcdoc = code;
+            }
+
+            if (lang === 'python') {
+              // Python → Terminal (симуляция)
+              openTerminalWithOutput(code);
+            }
+          }
+
+          function openTerminalWithOutput(code) {
+            const w = document.createElement('div');
+            w.className = 'window';
+            w.style.top = '80px';
+            w.style.left = '80px';
+            w.style.zIndex = zIndex++;
+
+            w.innerHTML = `
+              <div class="window-header">
+                <div class="window-buttons">
+                  <div class="close" onclick="this.closest('.window').remove()"></div>
+                  <div class="minimize"></div>
+                  <div class="maximize"></div>
+                </div>
+                <span>Terminal (Python)</span>
+              </div>
+
+              <div class="window-content">
+                <pre class="terminal">
+          $ python main.py
+
+          ${simulatePython(code)}
+                </pre>
+              </div>
+            `;
+
+            document.body.appendChild(w);
+            drag(w);
+          }
+
+      }
+
+      else if (title === 'Discord') {
+        const users = [
+          { name: 'PixelWolf', status: '🟢 Online' },
+          { name: 'DarkByte', status: '🌙 Idle' },
+          { name: 'NeonFox', status: '🎮 Playing' },
+          { name: 'ZeroX', status: '💤 Offline' },
+          { name: 'Cloudy', status: '🟢 Online' },
+          { name: 'Echo', status: '🎧 Listening' }
+        ];
+
+        content = `
+        <div class="discord">
+
+          <div class="discord-servers">
+            <div class="server discord-logo">💬</div>
+            <div class="server">🎮</div>
+            <div class="server">👾</div>
+            <div class="server">⚙️</div>
+          </div>
+
+          <div class="discord-dms">
+            <div class="discord-header">Friends</div>
+            ${users.map(u => `<div class="dm">${u.name}</div>`).join('')}
+          </div>
+
+          <div class="discord-main">
+            <div class="friends-header">
+              <b>Friends</b>
+              <button class="add-friend">Add Friend</button>
+            </div>
+
+            ${users.map(u => `
+              <div class="friend">
+                <b>${u.name}</b>
+                <div style="font-size:11px;color:#aaa">${u.status}</div>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="discord-activity">
+            <b>Active Now</b>
+            <div class="activity">
+              <div>NeonFox</div>
+              <small>Playing a game</small>
+            </div>
+          </div>
+
+        </div>
+        `;
+      }
+      else if (title === 'Calculator') {
+        content = `
+          <div class="calculator">
+            <div class="calc-display" id="calc-display">0</div>
+
+            <div class="calc-buttons">
+              <button class="calc-btn operator" onclick="calcInput(this, '/')">÷</button>
+              <button class="calc-btn operator" onclick="calcInput(this, '*')">×</button>
+              <button class="calc-btn operator" onclick="calcInput(this, '-')">−</button>
+              <button class="calc-btn operator" onclick="calcInput(this, '+')">+</button>
+
+              <button class="calc-btn" onclick="calcInput('7')">7</button>
+              <button class="calc-btn" onclick="calcInput('8')">8</button>
+              <button class="calc-btn" onclick="calcInput('9')">9</button>
+              <button class="calc-btn operator" onclick="calcInput('*')">×</button>
+
+              <button class="calc-btn" onclick="calcInput('4')">4</button>
+              <button class="calc-btn" onclick="calcInput('5')">5</button>
+              <button class="calc-btn" onclick="calcInput('6')">6</button>
+              <button class="calc-btn operator" onclick="calcInput('-')">−</button>
+
+              <button class="calc-btn" onclick="calcInput('1')">1</button>
+              <button class="calc-btn" onclick="calcInput('2')">2</button>
+              <button class="calc-btn" onclick="calcInput('3')">3</button>
+              <button class="calc-btn operator" onclick="calcInput('+')">+</button>
+
+              <button class="calc-btn zero" onclick="calcInput('0')">0</button>
+              <button class="calc-btn" onclick="calcInput('.')">.</button>
+              <button class="calc-btn operator" onclick="calcEqual()">=</button>
+            </div>
+          </div>
+        `;
+        
+      }
+
+
+      w.innerHTML = `
+        <div class="window-header">
+          <div class="window-buttons">
+            <div class="close" onclick="this.closest('.window').remove()"></div>
+            <div class="minimize" onclick="this.closest('.window').style.display='none'"></div>
+            <div class="maximize" onclick="maximizeWindow(this)"></div>
+          </div>
+          <span>${title}</span>
+        </div>
+        <div class="window-content">${content}</div>
+      `;
+
+      document.body.appendChild(w);
+      drag(w);
+    }
+    function maximizeWindow(btn) {
+      const win = btn.closest('.window');
+
+      // Проверяем, сохранено ли предыдущее состояние
+      if (!win.dataset.prev) {
+          // Сохраняем текущие размеры и позицию
+          win.dataset.prev = JSON.stringify({
+              width: win.style.width,
+              height: win.style.height,
+              top: win.style.top,
+              left: win.style.left
+          });
+
+          // Разворачиваем на весь экран
+          win.style.width = "100%";
+          win.style.height = "100%";
+          win.style.top = "30px"; // чтобы не перекрывало топ-бар
+          win.style.left = "0";
+      } else {
+          // Восстанавливаем предыдущее состояние
+          const prev = JSON.parse(win.dataset.prev);
+          win.style.width = prev.width;
+          win.style.height = prev.height;
+          win.style.top = prev.top;
+          win.style.left = prev.left;
+
+          // Убираем сохранённые данные
+          delete win.dataset.prev;
+      }
+  }
+
+
+    function drag(w) {
+      let down = false;
+      let ox = 0;
+      let oy = 0;
+
+      const h = w.querySelector('.window-header');
+
+      h.onmousedown = e => {
+        down = true;
+        ox = e.clientX - w.offsetLeft;
+        oy = e.clientY - w.offsetTop;
+        w.style.zIndex = zIndex++;
+      };
+
+      document.onmousemove = e => {
+        if (!down) return;
+        w.style.left = e.clientX - ox + 'px';
+        w.style.top = e.clientY - oy + 'px';
+      };
+
+      document.onmouseup = () => down = false;
+    }
+  </script>
+
+</body>
+</html>
